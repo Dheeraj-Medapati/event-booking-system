@@ -161,43 +161,43 @@ The following screenshots demonstrate the application's main workflows.
 
 **Login Page**
 
-![Login Page](screenshot/login.png)
+![Login Page](screenshots/login.png)
 
 **Registration Page**
 
-![Registration Page](screenshot/register.png)
+![Registration Page](screenshots/register.png)
 
 ### User Dashboard
 
 **User Dashboard**
 
-![User Dashboard](screenshot/userdashboard.png)
+![User Dashboard](screenshots/userdashboard.png)
 
 **Event Search and Filters**
 
-![Event Search and Filters](screenshot/eventsearchfilter.png)
+![Event Search and Filters](screenshots/eventsearchfilter.png)
 
 **Event Booking**
 
-![Event Booking](screenshot/eventbooking.png)
+![Event Booking](screenshots/eventbooking.png)
 
 **My Bookings**
 
-![User Booking Page](screenshot/userbookingpage.png)
+![User Booking Page](screenshots/userbookingpage.png)
 
 ### Admin Dashboard
 
 **Admin Dashboard**
 
-![Admin Dashboard](screenshot/admindashboard.png)
+![Admin Dashboard](screenshots/admindashboard.png)
 
 **Admin Event Management**
 
-![Admin Event Management](screenshot/admineventmanage.png)
+![Admin Event Management](screenshots/admineventmanage.png)
 
 **Edit Event**
 
-![Admin Edit Event](screenshot/admineditevent.png)
+![Admin Edit Event](screenshots/admineditevent.png)
 
 ## Prerequisites
 
