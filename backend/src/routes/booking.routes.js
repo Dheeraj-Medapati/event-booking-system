@@ -10,5 +10,9 @@ export function createBookingRoutes({ bookingService, authenticate }) {
 
   router.post('/', authenticate, bookingController.createBooking);
 
+
+  router.delete('/:id', authenticate, bookingController.cancelBooking);
+
+  
   return router;
 }
