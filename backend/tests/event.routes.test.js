@@ -103,4 +103,41 @@ describe('POST /api/events', () => {
   expect(eventService.listUpcomingEvents).toHaveBeenCalled();
 });
 
+it('should search events using query parameters', async () => {
+  const mockEvents = [
+    { id: 'event-1', name: 'Tech Conference' },
+  ];
+
+  const eventService = {
+    createEvent: vi.fn(),
+    listUpcomingEvents: vi.fn(),
+    searchEvents: vi.fn().mockResolvedValue(mockEvents),
+  };
+
+  const app = express();
+
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate: (req, res, next) => next(),
+      authorizeAdmin: (req, res, next) => next(),
+    })
+  );
+
+  const response = await request(app)
+    .get('/api/events')
+    .query({
+      name: 'Tech',
+      category: 'Technology',
+    });
+
+  expect(response.status).toBe(200);
+  expect(eventService.searchEvents).toHaveBeenCalledWith({
+    name: 'Tech',
+    category: 'Technology',
+  });
+  expect(response.body).toEqual(mockEvents);
+});
+ 
 });

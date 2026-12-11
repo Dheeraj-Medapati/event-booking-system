@@ -84,5 +84,39 @@ describe('Event controller - createEvent', () => {
   expect(res.json).toHaveBeenCalledWith(mockEvents);
   expect(next).not.toHaveBeenCalled();
 });
+it('should search events using query parameters and return status 200', async () => {
+  const mockEvents = [
+    { id: 'event-1', name: 'Tech Conference' },
+  ];
+
+  const filters = {
+    name: 'Tech',
+    category: 'Technology',
+  };
+
+  const eventService = {
+    searchEvents: vi.fn().mockResolvedValue(mockEvents),
+  };
+
+  const controller = createEventController(eventService);
+
+  const req = {
+    query: filters,
+  };
+
+  const res = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  };
+
+  const next = vi.fn();
+
+  await controller.searchEvents(req, res, next);
+
+  expect(eventService.searchEvents).toHaveBeenCalledWith(filters);
+  expect(res.status).toHaveBeenCalledWith(200);
+  expect(res.json).toHaveBeenCalledWith(mockEvents);
+  expect(next).not.toHaveBeenCalled();
+});
 
 });

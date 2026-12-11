@@ -19,5 +19,15 @@ export function createEventController(eventService) {
             next(error);
         }
     },
+    async searchEvents(req, res, next) {
+        try {
+            const events = await eventService.searchEvents(req.query);
+
+            return res.status(200).json(events);
+        } catch (error) {
+            next(error);
+        }
+    },
   };
+  
 }

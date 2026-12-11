@@ -11,8 +11,14 @@ export function createEventRoutes({
 
   const eventController = createEventController(eventService);
 
-  router.get('/', eventController.listUpcomingEvents);
-  
+  router.get('/', (req, res, next) => {
+    if (Object.keys(req.query).length > 0) {
+        return eventController.searchEvents(req, res, next);
+    }
+
+    return eventController.listUpcomingEvents(req, res, next);
+  });
+
   router.post(
     '/',
     authenticate,
