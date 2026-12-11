@@ -8,17 +8,7 @@ export async function registerUser(
 //checking name input validation
 validateRegistration({ name, email, password });
 
-if (!name || !name.trim()) {
-  throw new AppError('Name is required', 400);
-}
 
-if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-  throw new AppError('Invalid email', 400);
-}
-
-if (!password || !password.trim()) {
-  throw new AppError('Password is required', 400);
-}
 // checking whether email exist
 const existingUser = await userRepository.findByEmail(email);
 

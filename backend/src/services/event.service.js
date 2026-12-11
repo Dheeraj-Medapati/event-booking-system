@@ -13,10 +13,16 @@ export async function createEvent(eventData, { eventRepository }) {
     throw new AppError('Event code already exists', 409);
   }
 
-  const event = await eventRepository.create({
+  return eventRepository.create({
     ...eventData,
     availableSeats: eventData.totalSeats,
   });
+}
 
-  return event;
+export function createEventService(eventRepository) {
+  return {
+    createEvent(eventData) {
+      return createEvent(eventData, { eventRepository });
+    },
+  };
 }
