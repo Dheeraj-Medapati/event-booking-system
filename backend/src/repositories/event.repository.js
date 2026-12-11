@@ -12,17 +12,82 @@ export function createEventRepository(prisma) {
         data: eventData,
       });
     },
+
     findUpcoming() {
-        return prisma.event.findMany({
-            where: {
-            dateTime: {
-                gt: new Date(),
-            },
-            },
-            orderBy: {
-            dateTime: 'asc',
-            },
-        });
+      return prisma.event.findMany({
+        where: {
+          dateTime: {
+            gt: new Date(),
+          },
+        },
+        orderBy: {
+          dateTime: 'asc',
+        },
+      });
+    },
+
+    search(filters) {
+      const {
+        name,
+        venue,
+        category,
+        startDate,
+        endDate,
+        minPrice,
+        maxPrice,
+      } = filters;
+
+      const where = {
+        dateTime: {
+        gt: new Date(),
+        
+        },
+      };
+
+      if (startDate) {
+        where.dateTime.gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        where.dateTime.lte = new Date(endDate);
+      }
+
+      if (minPrice !== undefined || maxPrice !== undefined) {
+        where.ticketPrice = {};
+
+        if (minPrice !== undefined) {
+          where.ticketPrice.gte = minPrice;
+        }
+
+        if (maxPrice !== undefined) {
+          where.ticketPrice.lte = maxPrice;
+        }
+      }
+
+      if (name) {
+        where.name = {
+          contains: name,
+          mode: 'insensitive',
+        };
+      }
+
+      if (venue) {
+        where.venue = {
+          contains: venue,
+          mode: 'insensitive',
+        };
+      }
+
+      if (category) {
+        where.category = category;
+      }
+
+      return prisma.event.findMany({
+        where,
+        orderBy: {
+          dateTime: 'asc',
+        },
+      });
     },
   };
 }

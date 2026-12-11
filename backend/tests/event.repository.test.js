@@ -88,5 +88,58 @@ it('should find upcoming events ordered by date', async () => {
   expect(result).toEqual(mockEvents);
 });
 
+it('should search events using the supplied filters', async () => {
+  const mockEvents = [
+    { id: 'event-1', name: 'Tech Conference' },
+  ];
+
+  const prisma = {
+    event: {
+      findMany: vi.fn().mockResolvedValue(mockEvents),
+    },
+  };
+
+  const repository = createEventRepository(prisma);
+
+  const filters = {
+    name: 'Tech',
+    venue: 'Hyderabad',
+    category: 'Technology',
+    startDate: '2027-01-01',
+    endDate: '2027-12-31',
+    minPrice: 100,
+    maxPrice: 1000,
+  };
+
+  const result = await repository.search(filters);
+
+  expect(prisma.event.findMany).toHaveBeenCalledWith({
+    where: {
+      dateTime: {
+        gt: expect.any(Date),
+        gte: new Date('2027-01-01'),
+        lte: new Date('2027-12-31'),
+      },
+      ticketPrice: {
+        gte: 100,
+        lte: 1000,
+      },
+      name: {
+        contains: 'Tech',
+        mode: 'insensitive',
+      },
+      venue: {
+        contains: 'Hyderabad',
+        mode: 'insensitive',
+      },
+      category: 'Technology',
+    },
+    orderBy: {
+      dateTime: 'asc',
+    },
+  });
+
+  expect(result).toEqual(mockEvents);
+});
 
 });

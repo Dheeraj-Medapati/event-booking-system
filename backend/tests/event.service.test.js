@@ -79,4 +79,28 @@ describe('Event service - createEvent', () => {
   expect(result).toEqual(mockEvents);
 });
 
+it('should search events using the supplied filters', async () => {
+  const filters = {
+    name: 'Tech',
+    category: 'Technology',
+    minPrice: 100,
+  };
+
+  const mockEvents = [
+    { id: 'event-1', name: 'Tech Conference' },
+  ];
+
+  const eventRepository = {
+    search: vi.fn().mockResolvedValue(mockEvents),
+  };
+
+  const service = createEventService(eventRepository);
+
+  const result = await service.searchEvents(filters);
+
+  expect(eventRepository.search).toHaveBeenCalledWith(filters);
+  expect(result).toEqual(mockEvents);
+});
+
+
 });

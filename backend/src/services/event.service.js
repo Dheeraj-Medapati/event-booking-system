@@ -26,6 +26,9 @@ export function createEventService(eventRepository) {
     },
     listUpcomingEvents() {
       return eventRepository.findUpcoming();
-    },  
+    }, 
+    searchEvents(filters) {
+      return eventRepository.search(filters);
+    }, 
   };
 }
