@@ -173,4 +173,44 @@ it('should update an event by its id', async () => {
   expect(result).toEqual(updatedEvent);
 });
 
+it('should count bookings for an event', async () => {
+  const prisma = {
+    booking: {
+      count: vi.fn().mockResolvedValue(5),
+    },
+  };
+
+  const repository = createEventRepository(prisma);
+
+  const result = await repository.countBookings('event-1');
+
+  expect(prisma.booking.count).toHaveBeenCalledWith({
+    where: { eventId: 'event-1' },
+  });
+  expect(result).toBe(5);
+});
+
+it('should delete an event by ID', async () => {
+  const deletedEvent = {
+    id: 'event-1',
+    name: 'Tech Conference',
+  };
+
+  const prisma = {
+    event: {
+      delete: vi.fn().mockResolvedValue(deletedEvent),
+    },
+  };
+
+  const repository = createEventRepository(prisma);
+
+  const result = await repository.delete('event-1');
+
+  expect(prisma.event.delete).toHaveBeenCalledWith({
+    where: { id: 'event-1' },
+  });
+  expect(result).toEqual(deletedEvent);
+});
+
+
 });

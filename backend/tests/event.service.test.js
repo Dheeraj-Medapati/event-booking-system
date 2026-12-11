@@ -221,6 +221,66 @@ it('should reject reducing total seats below already booked seats', async () => 
   expect(eventRepository.update).not.toHaveBeenCalled();
 });
 
+it('should delete an event without bookings', async () => {
+  const existingEvent = { id: 'event-1', name: 'Tech Conference' };
+
+  const eventRepository = {
+    findById: vi.fn().mockResolvedValue(existingEvent),
+    countBookings: vi.fn().mockResolvedValue(0),
+    delete: vi.fn().mockResolvedValue(existingEvent),
+  };
+
+  const service = createEventService(eventRepository);
+
+  const result = await service.deleteEvent('event-1');
+
+  expect(eventRepository.findById).toHaveBeenCalledWith('event-1');
+  expect(eventRepository.countBookings).toHaveBeenCalledWith('event-1');
+  expect(eventRepository.delete).toHaveBeenCalledWith('event-1');
+  expect(result).toEqual(existingEvent);
+});
+
+it('should reject deleting an event that does not exist', async () => {
+  const eventRepository = {
+    findById: vi.fn().mockResolvedValue(null),
+    countBookings: vi.fn(),
+    delete: vi.fn(),
+  };
+
+  const service = createEventService(eventRepository);
+
+  await expect(
+    service.deleteEvent('invalid-id')
+  ).rejects.toMatchObject({
+    message: 'Event not found',
+    statusCode: 404,
+  });
+
+  expect(eventRepository.countBookings).not.toHaveBeenCalled();
+  expect(eventRepository.delete).not.toHaveBeenCalled();
+});
+
+it('should reject deleting an event with existing bookings', async () => {
+  const existingEvent = { id: 'event-1', name: 'Tech Conference' };
+
+  const eventRepository = {
+    findById: vi.fn().mockResolvedValue(existingEvent),
+    countBookings: vi.fn().mockResolvedValue(3),
+    delete: vi.fn(),
+  };
+
+  const service = createEventService(eventRepository);
+
+  await expect(
+    service.deleteEvent('event-1')
+  ).rejects.toMatchObject({
+    message: 'Cannot delete an event with existing bookings',
+    statusCode: 409,
+  });
+
+  expect(eventRepository.delete).not.toHaveBeenCalled();
+});
+
 
 });
 

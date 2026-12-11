@@ -100,5 +100,16 @@ export function createEventRepository(prisma) {
             where: { id: eventId },
         });
     },
+    countBookings(eventId) {
+        return prisma.booking.count({
+            where: { eventId },
+        });
+    },
+
+    delete(eventId) {
+        return prisma.event.delete({
+            where: { id: eventId },
+        });
+    },
   };
 }

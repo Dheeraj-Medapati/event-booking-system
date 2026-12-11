@@ -93,5 +93,23 @@ export function createEventService(eventRepository) {
 
         return eventRepository.update(eventId, dataToUpdate);
     },
+    async deleteEvent(eventId) {
+    const existingEvent = await eventRepository.findById(eventId);
+
+    if (!existingEvent) {
+        throw new AppError('Event not found', 404);
+    }
+
+    const bookingCount = await eventRepository.countBookings(eventId);
+
+    if (bookingCount > 0) {
+        throw new AppError(
+        'Cannot delete an event with existing bookings',
+        409
+        );
+    }
+
+    return eventRepository.delete(eventId);
+    },
   };
 }
