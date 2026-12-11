@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createEventRepository } from '../src/repositories/event.repository.js';
 
 describe('Event repository', () => {
+    
   it('should find an event by event code', async () => {
     const mockEvent = {
       id: 'event-123',
@@ -55,4 +56,37 @@ describe('Event repository', () => {
     });
     expect(result).toEqual(mockEvent);
   });
+
+
+it('should find upcoming events ordered by date', async () => {
+  const mockEvents = [
+    { id: 'event-1', name: 'Tech Conference' },
+    { id: 'event-2', name: 'Music Festival' },
+  ];
+
+  const prisma = {
+    event: {
+      findMany: vi.fn().mockResolvedValue(mockEvents),
+    },
+  };
+
+  const repository = createEventRepository(prisma);
+
+  const result = await repository.findUpcoming();
+
+  expect(prisma.event.findMany).toHaveBeenCalledWith({
+    where: {
+      dateTime: {
+        gt: expect.any(Date),
+      },
+    },
+    orderBy: {
+      dateTime: 'asc',
+    },
+  });
+
+  expect(result).toEqual(mockEvents);
+});
+
+
 });

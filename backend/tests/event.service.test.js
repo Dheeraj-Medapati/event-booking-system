@@ -1,7 +1,6 @@
 
 import { describe, it, expect, vi } from 'vitest';
-import { createEvent } from '../src/services/event.service.js';
-
+import {createEvent,createEventService} from '../src/services/event.service.js';
 describe('Event service - createEvent', () => {
   const validEvent = {
     eventCode: 'EVT001',
@@ -62,4 +61,22 @@ describe('Event service - createEvent', () => {
     expect(eventRepository.findByEventCode).not.toHaveBeenCalled();
     expect(eventRepository.create).not.toHaveBeenCalled();
   });
+  it('should return upcoming events from the repository', async () => {
+  const mockEvents = [
+    { id: 'event-1', name: 'Tech Conference' },
+    { id: 'event-2', name: 'Music Festival' },
+  ];
+
+  const eventRepository = {
+    findUpcoming: vi.fn().mockResolvedValue(mockEvents),
+  };
+
+  const service = createEventService(eventRepository);
+
+  const result = await service.listUpcomingEvents();
+
+  expect(eventRepository.findUpcoming).toHaveBeenCalled();
+  expect(result).toEqual(mockEvents);
+});
+
 });

@@ -24,5 +24,8 @@ export function createEventService(eventRepository) {
     createEvent(eventData) {
       return createEvent(eventData, { eventRepository });
     },
+    listUpcomingEvents() {
+      return eventRepository.findUpcoming();
+    },  
   };
 }

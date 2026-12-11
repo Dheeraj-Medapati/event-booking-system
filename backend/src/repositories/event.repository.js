@@ -12,5 +12,17 @@ export function createEventRepository(prisma) {
         data: eventData,
       });
     },
+    findUpcoming() {
+        return prisma.event.findMany({
+            where: {
+            dateTime: {
+                gt: new Date(),
+            },
+            },
+            orderBy: {
+            dateTime: 'asc',
+            },
+        });
+    },
   };
 }
