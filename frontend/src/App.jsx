@@ -14,19 +14,20 @@ import ProtectedRoute from './routes/ProtectedRoute';
 import AdminDashboard from './pages/admin/AdminDashboard';
 
 import MyBookings from './pages/bookings/MyBookings';
+import Header from './components/Header';
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={<><Header /><Dashboard /></>} />
+        <Route path="/login" element={<><Header /><Login /></>} />
+        <Route path="/register" element={<><Header /><Register /></>} />
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/bookings" element={<MyBookings />} />
-          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/bookings" element={<><Header /><MyBookings /></>} />
+          <Route path="/admin" element={<><Header /><AdminDashboard /></>} />
         </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />

@@ -40,20 +40,14 @@ function AdminDashboard() {
     }));
   }
 
-  async function fetchEvents() {
-    setEventsLoading(true);
-    setEventsError('');
-
-    try {
-      const response = await getEvents();
+  function fetchEvents() {
+    return getEvents().then((response) => {
       setEvents(response.data);
-    } catch (error) {
-      setEventsError(
-        error.response?.data?.message || 'Failed to load events.'
-      );
-    } finally {
+    }).catch((error) => {
+      setEventsError(error.response?.data?.message || 'Failed to load events.');
+    }).finally(() => {
       setEventsLoading(false);
-    }
+    });
   }
 
   useEffect(() => {
@@ -104,6 +98,8 @@ function AdminDashboard() {
   try {
     await deleteEvent(eventId);
     setMessage('Event deleted successfully!');
+    setEventsError('');
+    setEventsLoading(true);
     await fetchEvents();
   } catch (error) {
     setError(
@@ -131,6 +127,8 @@ function AdminDashboard() {
   try {
     await addSeats(eventId, seatCount);
     setMessage(`${seatCount} seats added successfully!`);
+    setEventsError('');
+    setEventsLoading(true);
     await fetchEvents();
   } catch (error) {
      console.error('Add seats error:', error);
@@ -169,6 +167,8 @@ function AdminDashboard() {
       }
 
       setForm(initialForm);
+      setEventsError('');
+      setEventsLoading(true);
       await fetchEvents();
     } catch (error) {
       setError(
@@ -180,20 +180,20 @@ function AdminDashboard() {
   }
 
   const inputClass =
-    'w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500';
+    'admin-input';
 
   return (
-    <div className="min-h-screen bg-slate-950 px-8 py-12 text-white">
+    <div className="shell account-page">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+        <h1 className="page-title">Admin Dashboard</h1>
 
-        <p className="mb-8 mt-3 text-slate-400">
+        <p className="account-intro">
           Create and manage events.
         </p>
 
         <form
           onSubmit={handleSubmit}
-          className="mx-auto max-w-3xl space-y-5 rounded-xl border border-slate-800 bg-slate-900 p-6"
+          className="mx-auto max-w-3xl space-y-5 event-card p-6"
         >
           <h2 className="text-xl font-semibold">
             {editingEvent ? 'Edit Event' : 'Create New Event'}
@@ -206,11 +206,12 @@ function AdminDashboard() {
             ['category', 'Category'],
           ].map(([name, label]) => (
             <div key={name}>
-              <label className="mb-2 block text-sm text-slate-300">
+              <label htmlFor={name} className="mb-2 block text-sm text-stone-700">
                 {label}
               </label>
 
               <input
+                id={name}
                 name={name}
                 value={form[name]}
                 onChange={handleChange}
@@ -221,12 +222,13 @@ function AdminDashboard() {
           ))}
 
           <div>
-            <label className="mb-2 block text-sm text-slate-300">
+            <label htmlFor="dateTime" className="mb-2 block text-sm text-stone-700">
               Event Date and Time
             </label>
 
             <input
               type="datetime-local"
+              id="dateTime"
               name="dateTime"
               value={form.dateTime}
               onChange={handleChange}
@@ -236,12 +238,13 @@ function AdminDashboard() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm text-slate-300">
+            <label htmlFor="ticketPrice" className="mb-2 block text-sm text-stone-700">
               Ticket Price (₹)
             </label>
 
             <input
               type="number"
+              id="ticketPrice"
               name="ticketPrice"
               value={form.ticketPrice}
               onChange={handleChange}
@@ -253,12 +256,13 @@ function AdminDashboard() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm text-slate-300">
+            <label htmlFor="totalSeats" className="mb-2 block text-sm text-stone-700">
               Total Seats
             </label>
 
             <input
               type="number"
+              id="totalSeats"
               name="totalSeats"
               value={form.totalSeats}
               onChange={handleChange}
@@ -270,17 +274,17 @@ function AdminDashboard() {
           </div>
 
           {message && (
-            <p className="text-green-400">{message}</p>
+            <p className="text-green-800">{message}</p>
           )}
 
           {error && (
-            <p className="text-red-400">{error}</p>
+            <p className="text-red-800">{error}</p>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-blue-600 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50"
+            className="button primary w-full"
           >
             {loading
               ? 'Saving...'
@@ -293,7 +297,7 @@ function AdminDashboard() {
             <button
               type="button"
               onClick={handleCancelEdit}
-              className="w-full rounded-lg bg-slate-700 py-3 font-semibold hover:bg-slate-600"
+              className="button secondary w-full"
             >
               Cancel Editing
             </button>
@@ -304,24 +308,24 @@ function AdminDashboard() {
           <h2 className="mb-6 text-2xl font-bold">Manage Events</h2>
 
           {eventsLoading && (
-            <p className="text-slate-400">Loading events...</p>
+            <p className="text-stone-600">Loading events...</p>
           )}
 
           {eventsError && (
-            <p className="text-red-400">{eventsError}</p>
+            <p className="text-red-800">{eventsError}</p>
           )}
 
           {!eventsLoading && !eventsError && events.length === 0 && (
-            <p className="text-slate-400">No events found.</p>
+            <p className="text-stone-600">No events found.</p>
           )}
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => (
               <div
                 key={event.id}
-                className="rounded-xl border border-slate-800 bg-slate-900 p-6"
+                className="event-card p-6"
               >
-                <span className="text-sm font-medium text-blue-400">
+                <span className="text-sm font-medium event-category">
                   {event.category}
                 </span>
 
@@ -329,11 +333,11 @@ function AdminDashboard() {
                   {event.name}
                 </h3>
 
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-stone-600">
                   {event.venue}
                 </p>
 
-                <div className="mt-5 space-y-2 text-sm text-slate-300">
+                <div className="mt-5 space-y-2 text-sm text-stone-700">
                   <p>Code: {event.eventCode}</p>
 
                   <p>
