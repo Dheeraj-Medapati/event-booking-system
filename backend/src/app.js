@@ -20,6 +20,11 @@ import { authorizeRoles } from './middleware/authorize.middleware.js';
 
 import { generateToken } from './utils/tokenGenerator.js';
 
+import { createBookingRepository } from './repositories/booking.repository.js';
+import { createBookingService } from './services/booking.service.js';
+import { createBookingRoutes } from './routes/booking.routes.js';
+
+
 const app = express();
 
 app.use(cors());
@@ -55,6 +60,16 @@ const authService = {
 // Event service
 const eventService = createEventService(eventRepository);
 
+
+const bookingRepository = createBookingRepository(prisma);
+
+const bookingService = createBookingService(
+  bookingRepository,
+  eventRepository
+);
+
+
+
 // Routes
 app.use('/api/auth', createAuthRoutes({ authService }));
 
@@ -64,6 +79,15 @@ app.use(
     eventService,
     authenticate,
     authorizeAdmin: authorizeRoles('ADMIN'),
+  })
+);
+
+
+app.use(
+  '/api/bookings',
+  createBookingRoutes({
+    bookingService,
+    authenticate,
   })
 );
 
