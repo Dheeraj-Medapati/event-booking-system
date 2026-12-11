@@ -1,0 +1,65 @@
+
+import { describe, it, expect, vi } from 'vitest';
+import { createEvent } from '../src/services/event.service.js';
+
+describe('Event service - createEvent', () => {
+  const validEvent = {
+    eventCode: 'EVT001',
+    name: 'Tech Conference',
+    venue: 'Hyderabad Convention Centre',
+    category: 'Technology',
+    dateTime: '2027-06-15T10:00:00.000Z',
+    ticketPrice: 500,
+    totalSeats: 100,
+  };
+
+  it('should create an event with available seats equal to total seats', async () => {
+    const eventRepository = {
+      findByEventCode: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockImplementation((data) =>
+        Promise.resolve(data)
+      ),
+    };
+
+    const result = await createEvent(validEvent, { eventRepository });
+
+    expect(eventRepository.findByEventCode).toHaveBeenCalledWith('EVT001');
+    expect(eventRepository.create).toHaveBeenCalledWith({
+      ...validEvent,
+      availableSeats: 100,
+    });
+    expect(result.availableSeats).toBe(100);
+  });
+
+  it('should reject duplicate event codes', async () => {
+    const eventRepository = {
+      findByEventCode: vi.fn().mockResolvedValue({ id: 'event-123' }),
+      create: vi.fn(),
+    };
+
+    await expect(
+      createEvent(validEvent, { eventRepository })
+    ).rejects.toMatchObject({
+      message: 'Event code already exists',
+      statusCode: 409,
+    });
+
+    expect(eventRepository.create).not.toHaveBeenCalled();
+  });
+
+  it('should reject invalid event data', async () => {
+    const eventRepository = {
+      findByEventCode: vi.fn(),
+      create: vi.fn(),
+    };
+
+    await expect(
+      createEvent({ ...validEvent, totalSeats: 0 }, { eventRepository })
+    ).rejects.toMatchObject({
+      statusCode: 400,
+    });
+
+    expect(eventRepository.findByEventCode).not.toHaveBeenCalled();
+    expect(eventRepository.create).not.toHaveBeenCalled();
+  });
+});
