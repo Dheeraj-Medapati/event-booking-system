@@ -167,4 +167,46 @@ describe('Booking service - createBooking', () => {
       statusCode: 409,
     });
   });
+
+  describe('getMyBookings', () => {
+  it('should return bookings belonging to the user', async () => {
+    const bookings = [
+      { id: 'booking-1', userId: 'user-1' },
+      { id: 'booking-2', userId: 'user-1' },
+    ];
+
+    const bookingRepository = {
+      findByUserId: vi.fn().mockResolvedValue(bookings),
+    };
+
+    const eventRepository = {};
+
+    const bookingService = createBookingService(
+      bookingRepository,
+      eventRepository
+    );
+
+    const result = await bookingService.getMyBookings('user-1');
+
+    expect(result).toEqual(bookings);
+    expect(bookingRepository.findByUserId).toHaveBeenCalledWith('user-1');
+  });
+
+  it('should return an empty array when the user has no bookings', async () => {
+    const bookingRepository = {
+      findByUserId: vi.fn().mockResolvedValue([]),
+    };
+
+    const bookingService = createBookingService(
+      bookingRepository,
+      {}
+    );
+
+    const result = await bookingService.getMyBookings('user-1');
+
+    expect(result).toEqual([]);
+  });
+});
+
+
 });

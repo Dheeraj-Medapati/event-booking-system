@@ -45,5 +45,8 @@ export function createBookingService(bookingRepository, eventRepository) {
 
       return booking;
     },
+    async getMyBookings(userId) {
+      return bookingRepository.findByUserId(userId);
+    },
   };
 }
