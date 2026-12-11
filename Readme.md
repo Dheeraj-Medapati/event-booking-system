@@ -222,6 +222,8 @@ The following screenshots demonstrate the application's main workflows.
 
 ![User Dashboard](screenshots/userdashboard.png)
 
+![User Dashboard](screenshots/userdashboard1.png)
+
 **Event Search and Filters**
 
 ![Event Search and Filters](screenshots/eventsearchfilter.png)
