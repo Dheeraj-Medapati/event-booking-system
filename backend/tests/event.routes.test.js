@@ -321,5 +321,98 @@ it('should reject an unauthenticated delete request', async () => {
   expect(eventService.deleteEvent).not.toHaveBeenCalled();
 });
 
+it('should allow an admin to add seats', async () => {
+  const updatedEvent = {
+    id: 'event-1',
+    totalSeats: 120,
+    availableSeats: 90,
+  };
+
+  const eventService = {
+    addSeats: vi.fn().mockResolvedValue(updatedEvent),
+  };
+
+  const authenticate = (req, res, next) => {
+    req.user = { userId: 'admin-1', role: 'ADMIN' };
+    next();
+  };
+
+  const app = express();
+  app.use(express.json());
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin: authorizeRoles('ADMIN'),
+    })
+  );
+
+  const response = await request(app)
+    .patch('/api/events/event-1/seats')
+    .send({ seats: 20 });
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual(updatedEvent);
+  expect(eventService.addSeats).toHaveBeenCalledWith('event-1', 20);
+});
+
+it('should reject a regular user from adding seats', async () => {
+  const eventService = {
+    addSeats: vi.fn(),
+  };
+
+  const authenticate = (req, res, next) => {
+    req.user = { userId: 'user-1', role: 'USER' };
+    next();
+  };
+
+  const app = express();
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin: authorizeRoles('ADMIN'),
+    })
+  );
+
+  const response = await request(app)
+    .patch('/api/events/event-1/seats')
+    .send({ seats: 20 });
+
+  expect(response.status).toBe(403);
+  expect(eventService.addSeats).not.toHaveBeenCalled();
+});
+
+
+it('should reject an unauthenticated seat addition request', async () => {
+  const eventService = {
+    addSeats: vi.fn(),
+  };
+
+  const authenticate = (req, res, next) => {
+    res.status(401).json({ message: 'Authentication required' });
+  };
+
+  const app = express();
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin: authorizeRoles('ADMIN'),
+    })
+  );
+
+  const response = await request(app)
+    .patch('/api/events/event-1/seats')
+    .send({ seats: 20 });
+
+  expect(response.status).toBe(401);
+  expect(eventService.addSeats).not.toHaveBeenCalled();
+});
+
+
 
 });

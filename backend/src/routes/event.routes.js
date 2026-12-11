@@ -40,5 +40,11 @@ export function createEventRoutes({
     eventController.deleteEvent
   );
 
+  router.patch(
+    '/:id/seats',
+    authenticate,
+    authorizeAdmin,
+    eventController.addSeats
+  );
   return router;
 }
