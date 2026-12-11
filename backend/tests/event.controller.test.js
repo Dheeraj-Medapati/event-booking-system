@@ -57,4 +57,32 @@ describe('Event controller - createEvent', () => {
 
     expect(next).toHaveBeenCalledWith(error);
   });
+
+  it('should return upcoming events with status 200', async () => {
+  const mockEvents = [
+    { id: 'event-1', name: 'Tech Conference' },
+    { id: 'event-2', name: 'Music Festival' },
+  ];
+
+  const eventService = {
+    listUpcomingEvents: vi.fn().mockResolvedValue(mockEvents),
+  };
+
+  const controller = createEventController(eventService);
+
+  const req = {};
+  const res = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  };
+  const next = vi.fn();
+
+  await controller.listUpcomingEvents(req, res, next);
+
+  expect(eventService.listUpcomingEvents).toHaveBeenCalled();
+  expect(res.status).toHaveBeenCalledWith(200);
+  expect(res.json).toHaveBeenCalledWith(mockEvents);
+  expect(next).not.toHaveBeenCalled();
+});
+
 });

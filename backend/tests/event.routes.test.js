@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
+import { vi } from 'vitest';
 import { createEventRoutes } from '../src/routes/event.routes.js';
 
 describe('POST /api/events', () => {
@@ -73,4 +74,33 @@ describe('POST /api/events', () => {
     expect(response.status).toBe(401);
     expect(eventService.createEvent).not.toHaveBeenCalled();
   });
+  it('should return upcoming events without authentication', async () => {
+  const mockEvents = [
+    { id: 'event-1', name: 'Tech Conference' },
+    { id: 'event-2', name: 'Music Festival' },
+  ];
+
+  const eventService = {
+    createEvent: vi.fn(),
+    listUpcomingEvents: vi.fn().mockResolvedValue(mockEvents),
+  };
+
+  const app = express();
+
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate: (req, res, next) => next(),
+      authorizeAdmin: (req, res, next) => next(),
+    })
+  );
+
+  const response = await request(app).get('/api/events');
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual(mockEvents);
+  expect(eventService.listUpcomingEvents).toHaveBeenCalled();
+});
+
 });

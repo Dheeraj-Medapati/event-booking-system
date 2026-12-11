@@ -11,6 +11,8 @@ export function createEventRoutes({
 
   const eventController = createEventController(eventService);
 
+  router.get('/', eventController.listUpcomingEvents);
+  
   router.post(
     '/',
     authenticate,

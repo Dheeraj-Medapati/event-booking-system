@@ -10,5 +10,14 @@ export function createEventController(eventService) {
         next(error);
       }
     },
+    async listUpcomingEvents(req, res, next) {
+        try {
+            const events = await eventService.listUpcomingEvents();
+
+            return res.status(200).json(events);
+        } catch (error) {
+            next(error);
+        }
+    },
   };
 }
