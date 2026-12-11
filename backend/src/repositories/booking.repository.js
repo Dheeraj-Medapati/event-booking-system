@@ -53,5 +53,46 @@ export function createBookingRepository(prisma) {
             });
         });
     },
+
+    cancelWithTransaction(bookingId, userId, tickets, eventId) {
+        return prisma.$transaction(async (transaction) => {
+            const result = await transaction.booking.updateMany({
+            where: {
+                id: bookingId,
+                userId,
+                status: 'CONFIRMED',
+            },
+            data: {
+                status: 'CANCELLED',
+            },
+            });
+
+            if (result.count === 0) {
+            return null;
+            }
+
+            await transaction.event.update({
+            where: {
+                id: eventId,
+            },
+            data: {
+                availableSeats: {
+                increment: tickets,
+                },
+            },
+            });
+
+            return transaction.booking.findUnique({
+            where: {
+                id: bookingId,
+            },
+            include: {
+                event: true,
+            },
+            });
+        });
+    },
+
+
   };
 }

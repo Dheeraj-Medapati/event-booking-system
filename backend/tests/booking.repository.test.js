@@ -77,4 +77,88 @@ describe('Booking repository', () => {
     });
     expect(result).toEqual(bookings);
   });
+
+  it('should cancel a booking and restore seats in a transaction', async () => {
+  const cancelledBooking = {
+    id: 'booking-1',
+    userId: 'user-1',
+    eventId: 'event-1',
+    tickets: 2,
+    status: 'CANCELLED',
+  };
+
+  const transaction = {
+    booking: {
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      findUnique: vi.fn().mockResolvedValue(cancelledBooking),
+    },
+    event: {
+      update: vi.fn().mockResolvedValue({}),
+    },
+  };
+
+  const prisma = {
+    $transaction: vi.fn(async (callback) => callback(transaction)),
+  };
+
+  const repository = createBookingRepository(prisma);
+
+  const result = await repository.cancelWithTransaction(
+    'booking-1',
+    'user-1',
+    2,
+    'event-1'
+  );
+
+  expect(transaction.booking.updateMany).toHaveBeenCalledWith({
+    where: {
+      id: 'booking-1',
+      userId: 'user-1',
+      status: 'CONFIRMED',
+    },
+    data: {
+      status: 'CANCELLED',
+    },
+  });
+
+  expect(transaction.event.update).toHaveBeenCalledWith({
+    where: { id: 'event-1' },
+    data: {
+      availableSeats: { increment: 2 },
+    },
+  });
+
+  expect(result).toEqual(cancelledBooking);
+});
+
+it('should not restore seats if the booking cannot be cancelled', async () => {
+  const transaction = {
+    booking: {
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      findUnique: vi.fn(),
+    },
+    event: {
+      update: vi.fn(),
+    },
+  };
+
+  const prisma = {
+    $transaction: vi.fn(async (callback) => callback(transaction)),
+  };
+
+  const repository = createBookingRepository(prisma);
+
+  const result = await repository.cancelWithTransaction(
+    'booking-1',
+    'user-1',
+    2,
+    'event-1'
+  );
+
+  expect(result).toBeNull();
+  expect(transaction.event.update).not.toHaveBeenCalled();
+  expect(transaction.booking.findUnique).not.toHaveBeenCalled();
+});
+
+
 });
