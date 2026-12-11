@@ -179,4 +179,39 @@ it('should forward update errors to error middleware', async () => {
   expect(next).toHaveBeenCalledWith(error);
 });
 
+it('should delete an event and return success response', async () => {
+  const deletedEvent = {
+    id: 'event-1',
+    name: 'Tech Conference',
+  };
+
+  const eventService = {
+    deleteEvent: vi.fn().mockResolvedValue(deletedEvent),
+  };
+
+  const controller = createEventController(eventService);
+
+  const req = {
+    params: { id: 'event-1' },
+  };
+
+  const res = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  };
+
+  const next = vi.fn();
+
+  await controller.deleteEvent(req, res, next);
+
+  expect(eventService.deleteEvent).toHaveBeenCalledWith('event-1');
+  expect(res.status).toHaveBeenCalledWith(200);
+  expect(res.json).toHaveBeenCalledWith({
+    message: 'Event deleted successfully',
+    event: deletedEvent,
+  });
+  expect(next).not.toHaveBeenCalled();
+});
+
+
 });

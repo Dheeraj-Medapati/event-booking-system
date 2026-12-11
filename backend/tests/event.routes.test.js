@@ -237,4 +237,89 @@ it('should reject an unauthenticated update request', async () => {
   expect(eventService.updateEvent).not.toHaveBeenCalled();
 });
 
+it('should allow an admin to delete an event', async () => {
+  const deletedEvent = {
+    id: 'event-1',
+    name: 'Tech Conference',
+  };
+
+  const eventService = {
+    deleteEvent: vi.fn().mockResolvedValue(deletedEvent),
+  };
+
+  const authenticate = (req, res, next) => {
+    req.user = { userId: 'admin-1', role: 'ADMIN' };
+    next();
+  };
+
+  const app = express();
+  app.use(express.json());
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin: authorizeRoles('ADMIN'),
+    })
+  );
+
+  const response = await request(app).delete('/api/events/event-1');
+
+  expect(response.status).toBe(200);
+  expect(response.body.event).toEqual(deletedEvent);
+  expect(eventService.deleteEvent).toHaveBeenCalledWith('event-1');
+});
+
+it('should reject a regular user from deleting an event', async () => {
+  const eventService = {
+    deleteEvent: vi.fn(),
+  };
+
+  const authenticate = (req, res, next) => {
+    req.user = { userId: 'user-1', role: 'USER' };
+    next();
+  };
+
+  const app = express();
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin: authorizeRoles('ADMIN'),
+    })
+  );
+
+  const response = await request(app).delete('/api/events/event-1');
+
+  expect(response.status).toBe(403);
+  expect(eventService.deleteEvent).not.toHaveBeenCalled();
+});
+
+it('should reject an unauthenticated delete request', async () => {
+  const eventService = {
+    deleteEvent: vi.fn(),
+  };
+
+  const authenticate = (req, res, next) => {
+    res.status(401).json({ message: 'Authentication required' });
+  };
+
+  const app = express();
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin: authorizeRoles('ADMIN'),
+    })
+  );
+
+  const response = await request(app).delete('/api/events/event-1');
+
+  expect(response.status).toBe(401);
+  expect(eventService.deleteEvent).not.toHaveBeenCalled();
+});
+
+
 });

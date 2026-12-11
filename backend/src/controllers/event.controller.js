@@ -40,6 +40,18 @@ export function createEventController(eventService) {
             next(error);
         }
     },
+    async deleteEvent(req, res, next) {
+        try {
+            const event = await eventService.deleteEvent(req.params.id);
+
+            return res.status(200).json({
+            message: 'Event deleted successfully',
+            event,
+            });
+        } catch (error) {
+            next(error);
+        }
+    },
   };
   
 }

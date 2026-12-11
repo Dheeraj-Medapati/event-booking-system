@@ -33,5 +33,12 @@ export function createEventRoutes({
     eventController.updateEvent
   );
 
+  router.delete(
+    '/:id',
+    authenticate,
+    authorizeAdmin,
+    eventController.deleteEvent
+  );
+
   return router;
 }
