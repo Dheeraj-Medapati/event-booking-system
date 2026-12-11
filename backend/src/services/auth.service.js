@@ -1,10 +1,13 @@
 import { AppError } from '../utils/AppError.js';
+import { validateRegistration } from '../validators/auth.validator.js';
 
 export async function registerUser(
   { name, email, password },
   { userRepository, passwordHasher }
 ) {
 //checking name input validation
+validateRegistration({ name, email, password });
+
 if (!name || !name.trim()) {
   throw new AppError('Name is required', 400);
 }
