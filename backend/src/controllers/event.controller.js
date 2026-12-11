@@ -28,6 +28,18 @@ export function createEventController(eventService) {
             next(error);
         }
     },
+    async updateEvent(req, res, next) {
+        try {
+            const event = await eventService.updateEvent(
+            req.params.id,
+            req.body
+            );
+
+            return res.status(200).json(event);
+        } catch (error) {
+            next(error);
+        }
+    },
   };
   
 }

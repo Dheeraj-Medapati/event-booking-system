@@ -118,5 +118,65 @@ it('should search events using query parameters and return status 200', async ()
   expect(res.json).toHaveBeenCalledWith(mockEvents);
   expect(next).not.toHaveBeenCalled();
 });
+it('should update an event and return status 200', async () => {
+  const updatedEvent = {
+    id: 'event-1',
+    name: 'Updated Tech Conference',
+  };
+
+  const eventService = {
+    updateEvent: vi.fn().mockResolvedValue(updatedEvent),
+  };
+
+  const controller = createEventController(eventService);
+
+  const req = {
+    params: { id: 'event-1' },
+    body: { name: 'Updated Tech Conference' },
+  };
+
+  const res = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  };
+
+  const next = vi.fn();
+
+  await controller.updateEvent(req, res, next);
+
+  expect(eventService.updateEvent).toHaveBeenCalledWith(
+    'event-1',
+    req.body
+  );
+  expect(res.status).toHaveBeenCalledWith(200);
+  expect(res.json).toHaveBeenCalledWith(updatedEvent);
+  expect(next).not.toHaveBeenCalled();
+});
+
+it('should forward update errors to error middleware', async () => {
+  const error = new Error('Event not found');
+
+  const eventService = {
+    updateEvent: vi.fn().mockRejectedValue(error),
+  };
+
+  const controller = createEventController(eventService);
+
+  const req = {
+    params: { id: 'invalid-id' },
+    body: { name: 'Updated Event' },
+  };
+
+  const res = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  };
+
+  const next = vi.fn();
+
+  await controller.updateEvent(req, res, next);
+
+  expect(next).toHaveBeenCalledWith(error);
+});
 
 });
