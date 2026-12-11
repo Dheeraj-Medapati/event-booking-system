@@ -213,5 +213,38 @@ it('should delete an event and return success response', async () => {
   expect(next).not.toHaveBeenCalled();
 });
 
+it('should add seats and return updated event', async () => {
+  const updatedEvent = {
+    id: 'event-1',
+    totalSeats: 120,
+    availableSeats: 90,
+  };
+
+  const eventService = {
+    addSeats: vi.fn().mockResolvedValue(updatedEvent),
+  };
+
+  const controller = createEventController(eventService);
+
+  const req = {
+    params: { id: 'event-1' },
+    body: { seats: 20 },
+  };
+
+  const res = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  };
+
+  const next = vi.fn();
+
+  await controller.addSeats(req, res, next);
+
+  expect(eventService.addSeats).toHaveBeenCalledWith('event-1', 20);
+  expect(res.status).toHaveBeenCalledWith(200);
+  expect(res.json).toHaveBeenCalledWith(updatedEvent);
+  expect(next).not.toHaveBeenCalled();
+});
+
 
 });

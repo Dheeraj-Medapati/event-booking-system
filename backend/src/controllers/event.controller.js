@@ -52,6 +52,20 @@ export function createEventController(eventService) {
             next(error);
         }
     },
+
+    async addSeats(req, res, next) {
+        try {
+            const event = await eventService.addSeats(
+            req.params.id,
+            req.body.seats
+            );
+
+            return res.status(200).json(event);
+        } catch (error) {
+            next(error);
+        }
+    },
+
   };
   
 }
