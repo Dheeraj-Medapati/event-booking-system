@@ -1,14 +1,19 @@
 
 export function createAuthController(authService) {
   return {
+    
     async register(req, res, next) {
-      try {
+    try {
         const user = await authService.registerUser(req.body);
-        return res.status(201).json(user);
-      } catch (error) {
+
+        const { passwordHash, ...safeUser } = user;
+
+        return res.status(201).json(safeUser);
+    } catch (error) {
         next(error);
-      }
+    }
     },
+
 
     async login(req, res, next) {
       try {
