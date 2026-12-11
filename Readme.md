@@ -100,11 +100,12 @@ The backend handles authentication, authorization, validation, and booking opera
 
 ## Project Structure
 
-```text
+
 event-booking-system/
 │
 ├── backend/
 │   ├── prisma/
+│   │   ├── migrations/
 │   │   └── schema.prisma
 │   │
 │   ├── src/
@@ -120,22 +121,68 @@ event-booking-system/
 │   │   └── server.js
 │   │
 │   ├── tests/
-│   ├── .env
-│   └── package.json
+│   │   ├── auth.controller.test.js
+│   │   ├── auth.login.test.js
+│   │   ├── auth.middleware.test.js
+│   │   ├── auth.routes.test.js
+│   │   ├── auth.service.test.js
+│   │   ├── authorize.middleware.test.js
+│   │   ├── booking.controller.test.js
+│   │   ├── booking.repository.test.js
+│   │   ├── booking.routes.test.js
+│   │   ├── booking.service.test.js
+│   │   ├── booking.validator.test.js
+│   │   ├── event.controller.test.js
+│   │   ├── event.repository.test.js
+│   │   ├── event.routes.test.js
+│   │   ├── event.service.test.js
+│   │   ├── event.validator.test.js
+│   │   ├── tokenGenerator.test.js
+│   │   └── user.repository.test.js
+│   │
+│   ├── .env                  # Local environment variables (not committed)
+│   ├── package.json
+│   └── package-lock.json
 │
 ├── frontend/
 │   ├── src/
 │   │   ├── api/
+│   │   │   ├── auth.js
+│   │   │   ├── axios.js
+│   │   │   ├── bookings.js
+│   │   │   └── events.js
+│   │   │
 │   │   ├── components/
 │   │   ├── context/
 │   │   ├── layouts/
+│   │   │
 │   │   ├── pages/
+│   │   │   ├── admin/
+│   │   │   │   └── AdminDashboard.jsx
+│   │   │   ├── auth/
+│   │   │   │   ├── Login.jsx
+│   │   │   │   ├── Login.test.jsx
+│   │   │   │   └── Register.jsx
+│   │   │   ├── bookings/
+│   │   │   │   └── MyBookings.jsx
+│   │   │   └── events/
+│   │   │       └── Dashboard.jsx
+│   │   │
 │   │   ├── routes/
+│   │   │   └── ProtectedRoute.jsx
+│   │   │
 │   │   ├── test/
+│   │   │   └── setup.js
+│   │   │
 │   │   ├── App.jsx
-│   │   └── main.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
 │   │
-│   └── package.json
+│   ├── .env                  # Local environment variables (not committed)
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   └── vite.config.js
 │
 ├── screenshot/
 │   ├── admindashboard.png
@@ -153,7 +200,7 @@ event-booking-system/
 │
 ├── .gitignore
 └── README.md
-```
+
 
 ## Screenshots
 
