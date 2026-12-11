@@ -24,13 +24,45 @@ export function createEventService(eventRepository) {
     createEvent(eventData) {
       return createEvent(eventData, { eventRepository });
     },
+
     listUpcomingEvents() {
       return eventRepository.findUpcoming();
-    }, 
+    },
+
     searchEvents(filters) {
       return eventRepository.search(filters);
-    }, 
-    updateEvent(eventId, eventData) {
+    },
+
+    async updateEvent(eventId, eventData) {
+      const existingEvent = await eventRepository.findById(eventId);
+
+      if (!existingEvent) {
+        throw new AppError('Event not found', 404);
+      }
+
+      const updatedData = {
+        ...existingEvent,
+        ...eventData,
+        ticketPrice: eventData.ticketPrice !== undefined
+          ? Number(eventData.ticketPrice)
+          : Number(existingEvent.ticketPrice),
+      };
+
+      validateEvent(updatedData);
+
+      if (
+        eventData.eventCode &&
+        eventData.eventCode !== existingEvent.eventCode
+      ) {
+        const duplicateEvent = await eventRepository.findByEventCode(
+          eventData.eventCode
+        );
+
+        if (duplicateEvent) {
+          throw new AppError('Event code already exists', 409);
+        }
+      }
+
       return eventRepository.update(eventId, eventData);
     },
   };

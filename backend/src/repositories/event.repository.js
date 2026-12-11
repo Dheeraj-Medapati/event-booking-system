@@ -95,5 +95,10 @@ export function createEventRepository(prisma) {
             data: eventData,
         });
     },
+    findById(eventId) {
+        return prisma.event.findUnique({
+            where: { id: eventId },
+        });
+    },
   };
 }

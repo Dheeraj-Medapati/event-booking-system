@@ -1,6 +1,10 @@
 
 import { describe, it, expect, vi } from 'vitest';
-import {createEvent,createEventService} from '../src/services/event.service.js';
+import {
+  createEvent,
+  createEventService,
+} from '../src/services/event.service.js';
+
 describe('Event service - createEvent', () => {
   const validEvent = {
     eventCode: 'EVT001',
@@ -61,72 +65,99 @@ describe('Event service - createEvent', () => {
     expect(eventRepository.findByEventCode).not.toHaveBeenCalled();
     expect(eventRepository.create).not.toHaveBeenCalled();
   });
+
   it('should return upcoming events from the repository', async () => {
-  const mockEvents = [
-    { id: 'event-1', name: 'Tech Conference' },
-    { id: 'event-2', name: 'Music Festival' },
-  ];
+    const mockEvents = [
+      { id: 'event-1', name: 'Tech Conference' },
+      { id: 'event-2', name: 'Music Festival' },
+    ];
 
-  const eventRepository = {
-    findUpcoming: vi.fn().mockResolvedValue(mockEvents),
-  };
+    const eventRepository = {
+      findUpcoming: vi.fn().mockResolvedValue(mockEvents),
+    };
 
-  const service = createEventService(eventRepository);
+    const service = createEventService(eventRepository);
+    const result = await service.listUpcomingEvents();
 
-  const result = await service.listUpcomingEvents();
+    expect(eventRepository.findUpcoming).toHaveBeenCalled();
+    expect(result).toEqual(mockEvents);
+  });
 
-  expect(eventRepository.findUpcoming).toHaveBeenCalled();
-  expect(result).toEqual(mockEvents);
-});
+  it('should search events using the supplied filters', async () => {
+    const filters = {
+      name: 'Tech',
+      category: 'Technology',
+      minPrice: 100,
+    };
 
-it('should search events using the supplied filters', async () => {
-  const filters = {
-    name: 'Tech',
-    category: 'Technology',
-    minPrice: 100,
-  };
+    const mockEvents = [
+      { id: 'event-1', name: 'Tech Conference' },
+    ];
 
-  const mockEvents = [
-    { id: 'event-1', name: 'Tech Conference' },
-  ];
+    const eventRepository = {
+      search: vi.fn().mockResolvedValue(mockEvents),
+    };
 
-  const eventRepository = {
-    search: vi.fn().mockResolvedValue(mockEvents),
-  };
+    const service = createEventService(eventRepository);
+    const result = await service.searchEvents(filters);
 
-  const service = createEventService(eventRepository);
+    expect(eventRepository.search).toHaveBeenCalledWith(filters);
+    expect(result).toEqual(mockEvents);
+  });
 
-  const result = await service.searchEvents(filters);
+  it('should update an existing event', async () => {
+    const existingEvent = {
+      id: 'event-1',
+      eventCode: 'EVT001',
+      name: 'Tech Conference',
+      venue: 'Hyderabad Convention Centre',
+      category: 'Technology',
+      dateTime: '2027-06-15T10:00:00.000Z',
+      ticketPrice: 500,
+      totalSeats: 100,
+      availableSeats: 100,
+    };
 
-  expect(eventRepository.search).toHaveBeenCalledWith(filters);
-  expect(result).toEqual(mockEvents);
-});
+    const eventData = {
+      name: 'Updated Tech Conference',
+      venue: 'Hyderabad',
+    };
 
-it('should update an existing event', async () => {
-  const eventData = {
-    name: 'Updated Tech Conference',
-    venue: 'Hyderabad',
-  };
+    const updatedEvent = {
+      ...existingEvent,
+      ...eventData,
+    };
 
-  const updatedEvent = {
-    id: 'event-1',
-    ...eventData,
-  };
+    const eventRepository = {
+      findById: vi.fn().mockResolvedValue(existingEvent),
+      update: vi.fn().mockResolvedValue(updatedEvent),
+    };
 
-  const eventRepository = {
-    update: vi.fn().mockResolvedValue(updatedEvent),
-  };
+    const service = createEventService(eventRepository);
+    const result = await service.updateEvent('event-1', eventData);
 
-  const service = createEventService(eventRepository);
+    expect(eventRepository.findById).toHaveBeenCalledWith('event-1');
+    expect(eventRepository.update).toHaveBeenCalledWith('event-1', eventData);
+    expect(result).toEqual(updatedEvent);
+  });
 
-  const result = await service.updateEvent('event-1', eventData);
+  it('should reject updating an event that does not exist', async () => {
+    const eventRepository = {
+      findById: vi.fn().mockResolvedValue(null),
+      update: vi.fn(),
+    };
 
-  expect(eventRepository.update).toHaveBeenCalledWith(
-    'event-1',
-    eventData
-  );
+    const service = createEventService(eventRepository);
 
-  expect(result).toEqual(updatedEvent);
-});
+    await expect(
+      service.updateEvent('invalid-id', {
+        name: 'Updated Tech Conference',
+      })
+    ).rejects.toMatchObject({
+      message: 'Event not found',
+      statusCode: 404,
+    });
 
+    expect(eventRepository.update).not.toHaveBeenCalled();
+  });
 });
