@@ -281,6 +281,71 @@ it('should reject deleting an event with existing bookings', async () => {
   expect(eventRepository.delete).not.toHaveBeenCalled();
 });
 
+it('should increase total and available seats', async () => {
+  const existingEvent = {
+    id: 'event-1',
+    totalSeats: 100,
+    availableSeats: 70,
+  };
+
+  const eventRepository = {
+    findById: vi.fn().mockResolvedValue(existingEvent),
+    update: vi.fn().mockResolvedValue({
+      ...existingEvent,
+      totalSeats: 120,
+      availableSeats: 90,
+    }),
+  };
+
+  const service = createEventService(eventRepository);
+
+  const result = await service.addSeats('event-1', 20);
+
+  expect(eventRepository.update).toHaveBeenCalledWith('event-1', {
+    totalSeats: 120,
+    availableSeats: 90,
+  });
+
+  expect(result.totalSeats).toBe(120);
+  expect(result.availableSeats).toBe(90);
+});
+
+it('should reject invalid additional seat counts', async () => {
+  const eventRepository = {
+    findById: vi.fn(),
+    update: vi.fn(),
+  };
+
+  const service = createEventService(eventRepository);
+
+  await expect(
+    service.addSeats('event-1', 0)
+  ).rejects.toMatchObject({
+    message: 'Additional seats must be a positive integer',
+    statusCode: 400,
+  });
+
+  expect(eventRepository.findById).not.toHaveBeenCalled();
+});
+
+it('should reject adding seats to a non-existent event', async () => {
+  const eventRepository = {
+    findById: vi.fn().mockResolvedValue(null),
+    update: vi.fn(),
+  };
+
+  const service = createEventService(eventRepository);
+
+  await expect(
+    service.addSeats('invalid-id', 20)
+  ).rejects.toMatchObject({
+    message: 'Event not found',
+    statusCode: 404,
+  });
+
+  expect(eventRepository.update).not.toHaveBeenCalled();
+});
+
 
 });
 

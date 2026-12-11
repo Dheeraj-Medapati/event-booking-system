@@ -111,5 +111,24 @@ export function createEventService(eventRepository) {
 
     return eventRepository.delete(eventId);
     },
+    async addSeats(eventId, seats) {
+        if (!Number.isInteger(seats) || seats <= 0) {
+            throw new AppError(
+            'Additional seats must be a positive integer',
+            400
+            );
+        }
+
+        const existingEvent = await eventRepository.findById(eventId);
+
+        if (!existingEvent) {
+            throw new AppError('Event not found', 404);
+        }
+
+        return eventRepository.update(eventId, {
+            totalSeats: existingEvent.totalSeats + seats,
+            availableSeats: existingEvent.availableSeats + seats,
+        });
+    },
   };
 }
