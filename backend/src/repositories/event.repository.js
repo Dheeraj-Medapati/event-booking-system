@@ -89,5 +89,11 @@ export function createEventRepository(prisma) {
         },
       });
     },
+    update(eventId, eventData) {
+        return prisma.event.update({
+            where: { id: eventId },
+            data: eventData,
+        });
+    },
   };
 }

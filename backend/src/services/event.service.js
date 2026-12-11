@@ -30,5 +30,8 @@ export function createEventService(eventRepository) {
     searchEvents(filters) {
       return eventRepository.search(filters);
     }, 
+    updateEvent(eventId, eventData) {
+      return eventRepository.update(eventId, eventData);
+    },
   };
 }

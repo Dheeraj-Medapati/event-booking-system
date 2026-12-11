@@ -142,4 +142,35 @@ it('should search events using the supplied filters', async () => {
   expect(result).toEqual(mockEvents);
 });
 
+it('should update an event by its id', async () => {
+  const updatedEvent = {
+    id: 'event-1',
+    name: 'Updated Tech Conference',
+    venue: 'Hyderabad',
+  };
+
+  const prisma = {
+    event: {
+      update: vi.fn().mockResolvedValue(updatedEvent),
+    },
+  };
+
+  const repository = createEventRepository(prisma);
+
+  const result = await repository.update('event-1', {
+    name: 'Updated Tech Conference',
+    venue: 'Hyderabad',
+  });
+
+  expect(prisma.event.update).toHaveBeenCalledWith({
+    where: { id: 'event-1' },
+    data: {
+      name: 'Updated Tech Conference',
+      venue: 'Hyderabad',
+    },
+  });
+
+  expect(result).toEqual(updatedEvent);
+});
+
 });

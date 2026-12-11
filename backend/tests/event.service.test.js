@@ -102,5 +102,31 @@ it('should search events using the supplied filters', async () => {
   expect(result).toEqual(mockEvents);
 });
 
+it('should update an existing event', async () => {
+  const eventData = {
+    name: 'Updated Tech Conference',
+    venue: 'Hyderabad',
+  };
+
+  const updatedEvent = {
+    id: 'event-1',
+    ...eventData,
+  };
+
+  const eventRepository = {
+    update: vi.fn().mockResolvedValue(updatedEvent),
+  };
+
+  const service = createEventService(eventRepository);
+
+  const result = await service.updateEvent('event-1', eventData);
+
+  expect(eventRepository.update).toHaveBeenCalledWith(
+    'event-1',
+    eventData
+  );
+
+  expect(result).toEqual(updatedEvent);
+});
 
 });
