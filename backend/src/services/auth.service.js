@@ -40,3 +40,41 @@ if (existingUser) {
   // 4. Return the created user
   return user;
 }
+
+
+
+export async function loginUser(
+  { email, password },
+  { userRepository, passwordHasher, tokenGenerator }
+) {
+  if (!email || !password) {
+    throw new AppError('Email and password are required', 400);
+  }
+
+  const user = await userRepository.findByEmail(email);
+
+  if (!user) {
+    throw new AppError('Invalid email or password', 401);
+  }
+
+  const isPasswordValid = await passwordHasher.compare(
+    password,
+    user.passwordHash
+  );
+
+  if (!isPasswordValid) {
+    throw new AppError('Invalid email or password', 401);
+  }
+
+  const token = tokenGenerator.generate({
+    userId: user.id,
+    role: user.role,
+  });
+
+  const { passwordHash, ...safeUser } = user;
+
+  return {
+    user: safeUser,
+    token,
+  };
+}
