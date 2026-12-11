@@ -1,412 +1,234 @@
-
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getEvents } from '../../api/events';
 import { createBooking } from '../../api/bookings';
 
+const emptyFilters = {
+  name: '', venue: '', category: '', startDate: '', endDate: '', minPrice: '', maxPrice: '',
+};
+const filterFields = [
+  ['venue', 'Venue', 'text'], ['category', 'Category', 'text'],
+  ['startDate', 'From date', 'date'], ['endDate', 'Through date', 'date'],
+  ['minPrice', 'Minimum price (₹)', 'number'], ['maxPrice', 'Maximum price (₹)', 'number'],
+];
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const dateFormat = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit',
+});
+
 function Dashboard() {
   const navigate = useNavigate();
-
-  const token = localStorage.getItem('token');
-
-    let userRole = null;
-
-    try {
-    userRole = JSON.parse(
-        atob(token.split('.')[1])
-    ).role;
-    } catch {
-    userRole = null;
-    }
-
+  const location = useLocation();
+  const [filters, setFilters] = useState(emptyFilters);
+  const [applied, setApplied] = useState(emptyFilters);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
+  const [refresh, setRefresh] = useState(0);
+  const [filterError, setFilterError] = useState('');
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [tickets, setTickets] = useState(1);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingMessage, setBookingMessage] = useState('');
   const [bookingError, setBookingError] = useState('');
-
-  const [filters, setFilters] = useState({
-    name: '',
-    venue: '',
-    category: '',
-    startDate: '',
-    endDate: '',
-    minPrice: '',
-    maxPrice: '',
-  });
-
-  async function fetchEvents(searchFilters = {}) {
-    setLoading(true);
-    setError('');
-
-    try {
-      const params = Object.fromEntries(
-        Object.entries(searchFilters).filter(
-          ([, value]) => value !== ''
-        )
-      );
-
-      const response = await getEvents(params);
-      setEvents(response.data);
-    } catch (error) {
-      setError(
-        error.response?.data?.message || 'Failed to load events.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+  const dialog = useRef(null);
+  const pendingEventId = location.state?.eventId;
+  const bookingEvent = selectedEvent ?? (pendingEventId ? events.find(
+    (event) => event.id === pendingEventId && event.availableSeats > 0
+  ) : null);
+  const active = Object.values(applied).filter(Boolean).length;
 
   useEffect(() => {
-    fetchEvents();
-  }, []);
+    let current = true;
+    const params = Object.fromEntries(Object.entries(applied).filter(([, value]) => value !== ''));
+    if (params.endDate) params.endDate = new Date(params.endDate + 'T23:59:59.999').toISOString();
+    if (params.startDate) params.startDate = new Date(params.startDate + 'T00:00:00').toISOString();
 
-  async function handleBooking(event) {
+    getEvents(params).then((response) => {
+      if (current) {
+        setEvents(response.data);
+        setError('');
+      }
+    }).catch((error) => {
+      if (current) setError(error.response?.data?.message || 'Could not load events.');
+    }).finally(() => {
+      if (current) setLoading(false);
+    });
+
+    return () => { current = false; };
+  }, [applied, refresh]);
+
+  useEffect(() => {
+    if (bookingEvent && !dialog.current.open) dialog.current.showModal();
+  }, [bookingEvent]);
+
+  function apply(next) {
+    setLoading(true);
+    setError('');
+    setFilterError('');
+    setFilters(next);
+    setApplied({ ...next });
+  }
+
+  function search(event) {
     event.preventDefault();
+    if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
+      setFilterError('Choose an end date on or after the start date.');
+      return;
+    }
+    if (filters.minPrice && filters.maxPrice && Number(filters.minPrice) > Number(filters.maxPrice)) {
+      setFilterError('Maximum price must be at least the minimum price.');
+      return;
+    }
+    apply(Object.fromEntries(Object.entries(filters).map(([key, value]) => [key, value.trim()])));
+  }
 
-    setBookingLoading(true);
-    setBookingMessage('');
+  function updateFilter(event) {
+    const { name, value } = event.target;
+    setFilters((previous) => ({ ...previous, [name]: value }));
+  }
+
+  function openBooking(event) {
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { eventId: event.id } });
+      return;
+    }
+    setTickets(1);
     setBookingError('');
+    setSelectedEvent(event);
+  }
 
+  function closeBooking() {
+    dialog.current?.close();
+    setSelectedEvent(null);
+    if (pendingEventId) navigate('/dashboard', { replace: true, state: null });
+  }
+
+  async function book(event) {
+    event.preventDefault();
+    setBookingLoading(true);
+    setBookingError('');
+    setBookingMessage('');
     try {
-      await createBooking({
-        eventId: selectedEvent.id,
-        tickets: Number(tickets),
-      });
-
-      setBookingMessage('Tickets booked successfully!');
-      setSelectedEvent(null);
-      setTickets(1);
-
-      await fetchEvents(filters);
+      await createBooking({ eventId: bookingEvent.id, tickets: Number(tickets) });
+      closeBooking();
+      setBookingMessage('Your tickets are booked.');
+      setLoading(true);
+      setRefresh((value) => value + 1);
     } catch (error) {
-      setBookingError(
-        error.response?.data?.message || 'Booking failed.'
-      );
+      setBookingError(error.response?.data?.message || 'Booking failed. Please try again.');
     } finally {
       setBookingLoading(false);
     }
   }
 
-  function handleChange(event) {
-    const { name, value } = event.target;
-
-    setFilters((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  }
-
-  function handleSearch(event) {
-    event.preventDefault();
-    fetchEvents(filters);
-  }
-
-  function handleReset() {
-    const emptyFilters = {
-      name: '',
-      venue: '',
-      category: '',
-      startDate: '',
-      endDate: '',
-      minPrice: '',
-      maxPrice: '',
-    };
-
-    setFilters(emptyFilters);
-    fetchEvents();
-  }
-
-  function handleLogout() {
-    localStorage.removeItem('token');
-    navigate('/login');
-  }
-
-  const inputClass =
-    'w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500';
-
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      
-    <nav className="flex items-center justify-between border-b border-slate-800 px-8 py-5">
-    <h1 className="text-2xl font-bold">
-        Event<span className="text-blue-500">Hub</span>
-    </h1>
+    <main className="shell discovery">
+      <section className="event-hero">
+        <div className="hero-content">
+          <h1>Make plans.<br /><em>Go live.</em></h1>
+          <p>Find your next concert, workshop, or night out.</p>
+          <a className="button primary" href="#event-search">Explore events <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
 
-    <div className="flex items-center gap-4">
-        <button
-        onClick={() => navigate('/bookings')}
-        className="rounded-lg border border-slate-700 px-5 py-2 hover:bg-slate-800"
-        >
-        My Bookings
-        </button>
-
-            {userRole === 'ADMIN' && (
-    <button
-        onClick={() => navigate('/admin')}
-        className="rounded-lg bg-purple-600 px-5 py-2 hover:bg-purple-700"
-    >
-        Admin Dashboard
-    </button>
-    )}
-
-        <button
-        onClick={handleLogout}
-        className="rounded-lg bg-red-600 px-5 py-2 hover:bg-red-700"
-        >
-        Logout
-        </button>
-    </div>
-    </nav>
-
-
-      <main className="mx-auto max-w-6xl px-8 py-12">
-        <h2 className="text-3xl font-bold">Upcoming Events</h2>
-
-        <p className="mb-8 mt-3 text-slate-400">
-          Discover and book exciting upcoming events.
-        </p>
-
-        {bookingMessage && (
-          <p className="mb-6 rounded-lg bg-green-900/30 p-4 text-green-400">
-            {bookingMessage}
-          </p>
-        )}
-
-        <form
-          onSubmit={handleSearch}
-          className="mb-10 rounded-xl border border-slate-800 bg-slate-900 p-6"
-        >
-          <h3 className="mb-5 text-xl font-semibold">
-            Find your event
-          </h3>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <input
-              name="name"
-              value={filters.name}
-              onChange={handleChange}
-              placeholder="Event name"
-              className={inputClass}
-            />
-
-            <input
-              name="venue"
-              value={filters.venue}
-              onChange={handleChange}
-              placeholder="Venue"
-              className={inputClass}
-            />
-
-            <input
-              name="category"
-              value={filters.category}
-              onChange={handleChange}
-              placeholder="Category"
-              className={inputClass}
-            />
-
-            <div>
-              <label className="mb-2 block text-sm text-slate-400">
-                Start date
-              </label>
-              <input
-                type="date"
-                name="startDate"
-                value={filters.startDate}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm text-slate-400">
-                End date
-              </label>
-              <input
-                type="date"
-                name="endDate"
-                value={filters.endDate}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <input
-              type="number"
-              name="minPrice"
-              value={filters.minPrice}
-              onChange={handleChange}
-              placeholder="Minimum price"
-              min="0"
-              className={inputClass}
-            />
-
-            <input
-              type="number"
-              name="maxPrice"
-              value={filters.maxPrice}
-              onChange={handleChange}
-              placeholder="Maximum price"
-              min="0"
-              className={inputClass}
-            />
-          </div>
-
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={loading}
-              className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-60"
-            >
-              Search Events
-            </button>
-
-            <button
-              type="button"
-              onClick={handleReset}
-              className="rounded-lg border border-slate-700 px-6 py-3 hover:bg-slate-800"
-            >
-              Clear Filters
-            </button>
-          </div>
-        </form>
-
-        {loading && (
-          <p className="text-slate-400">Loading events...</p>
-        )}
-
-        {error && (
-          <p className="text-red-400">{error}</p>
-        )}
-
-        {!loading && !error && events.length === 0 && (
-          <p className="text-slate-400">
-            No events match your search.
-          </p>
-        )}
-
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {events.map((event) => (
-            <div
-              key={event.id}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-6"
-            >
-              <span className="text-sm font-medium text-blue-400">
-                {event.category}
-              </span>
-
-              <h3 className="mb-3 mt-2 text-xl font-bold">
-                {event.name}
-              </h3>
-
-              <p className="text-sm text-slate-400">
-                {event.venue}
-              </p>
-
-              <p className="mt-3 text-sm text-slate-400">
-                {new Date(event.dateTime).toLocaleString()}
-              </p>
-
-              <div className="mt-5 flex items-center justify-between">
-                <span className="font-semibold text-green-400">
-                  ₹{Number(event.ticketPrice).toFixed(2)}
-                </span>
-
-                <span className="text-sm text-slate-400">
-                  {event.availableSeats} seats left
-                </span>
-              </div>
-
-              <button
-                onClick={() => {
-                  setSelectedEvent(event);
-                  setTickets(1);
-                  setBookingError('');
-                }}
-                disabled={event.availableSeats < 1}
-                className="mt-6 w-full rounded-lg bg-blue-600 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50"
-              >
-                Book Tickets
-              </button>
-            </div>
-          ))}
+      <section id="event-search" aria-labelledby="events-heading">
+        <div className="section-heading">
+          <h2 id="events-heading">Upcoming events</h2>
+          {!loading && !error && <span role="status">{events.length} {events.length === 1 ? 'event' : 'events'}</span>}
         </div>
 
-        {selectedEvent && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-            <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-6">
-              <h2 className="text-2xl font-bold">
-                Book Tickets
-              </h2>
-
-              <p className="mt-3 text-slate-400">
-                {selectedEvent.name}
-              </p>
-
-              <p className="mt-2 text-green-400">
-                ₹{Number(selectedEvent.ticketPrice).toFixed(2)} per ticket
-              </p>
-
-              <form onSubmit={handleBooking}>
-                <label className="mb-2 mt-5 block text-sm text-slate-300">
-                  Number of tickets
+        <form className="search-panel" onSubmit={search}>
+          <div className="search-row">
+            <label className="search-input">
+              <span aria-hidden="true">⌕</span>
+              <span className="sr-only">Event name</span>
+              <input name="name" type="search" placeholder="Search by event name" value={filters.name} onChange={updateFilter} />
+            </label>
+            <button className="button primary" type="submit">Search events</button>
+          </div>
+          <details className="event-filters">
+            <summary>More filters {active > Number(Boolean(applied.name)) && '· Applied'}</summary>
+            <div className="filter-fields">
+              {filterFields.map(([name, label, type]) => (
+                <label className="field" key={name}>{label}
+                  <input name={name} type={type} value={filters[name]} onChange={updateFilter}
+                    min={type === 'number' ? '0' : undefined} step={type === 'number' ? '0.01' : undefined} />
                 </label>
-
-                <input
-                  type="number"
-                  min="1"
-                  max={selectedEvent.availableSeats}
-                  value={tickets}
-                  onChange={(event) => setTickets(event.target.value)}
-                  required
-                  className={inputClass}
-                />
-
-                <p className="mt-3 text-slate-300">
-                  Total: ₹{(
-                    Number(selectedEvent.ticketPrice) * Number(tickets)
-                  ).toFixed(2)}
-                </p>
-
-                {bookingError && (
-                  <p className="mt-3 text-sm text-red-400">
-                    {bookingError}
-                  </p>
-                )}
-
-                <div className="mt-6 flex gap-3">
-                  <button
-                    type="submit"
-                    disabled={
-                      bookingLoading ||
-                      !Number.isInteger(Number(tickets)) ||
-                      Number(tickets) < 1 ||
-                      Number(tickets) > selectedEvent.availableSeats
-                    }
-                    className="flex-1 rounded-lg bg-blue-600 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {bookingLoading ? 'Booking...' : 'Confirm Booking'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEvent(null)}
-                    className="rounded-lg border border-slate-700 px-4 py-3 hover:bg-slate-800"
-                  >
-                    Close
-                  </button>
-                </div>
-              </form>
+              ))}
             </div>
+            <button className="button secondary" type="submit">Apply filters</button>
+          </details>
+          {(active > 0 || Object.values(filters).some(Boolean)) && (
+            <button className="text-button" type="button" onClick={() => apply(emptyFilters)}>Clear filters</button>
+          )}
+          {filterError && <p className="notice error" role="alert">{filterError}</p>}
+        </form>
+
+        {bookingMessage && <p className="notice success" role="status">{bookingMessage} <Link to="/bookings">View bookings</Link></p>}
+        {pendingEventId && !loading && !error && !bookingEvent && (
+          <p className="notice" role="status">This event is no longer available to book.</p>
+        )}
+        {loading ? (
+          <p className="empty-state" role="status">Loading events…</p>
+        ) : error ? (
+          <div className="empty-state"><p role="alert">{error}</p>
+            <button className="button secondary" onClick={() => apply(applied)}>Try again</button>
+          </div>
+        ) : events.length === 0 ? (
+          <div className="empty-state">
+            <h3>{active ? 'No matching events' : 'No upcoming events'}</h3>
+            {active && <button className="button secondary" onClick={() => apply(emptyFilters)}>Show all events</button>}
+          </div>
+        ) : (
+          <div className="event-grid">
+            {events.map((event) => (
+              <article key={event.id} className="event-card">
+                <div className="event-card-content">
+                  <span className="event-category">{event.category}</span>
+                  <h3>{event.name}</h3>
+                  <p className="event-date"><time dateTime={event.dateTime}>{dateFormat.format(new Date(event.dateTime))}</time></p>
+                  <p className="event-venue">{event.venue}</p>
+                </div>
+                <div className="event-card-footer">
+                  <div><strong>{money.format(event.ticketPrice)}</strong>
+                    <span>{event.availableSeats > 0 ? `${event.availableSeats} seats left` : 'No seats left'}</span>
+                  </div>
+                  <button className="button secondary" disabled={event.availableSeats < 1}
+                    onClick={() => openBooking(event)}>{event.availableSeats > 0 ? 'Book tickets' : 'Sold out'}</button>
+                </div>
+              </article>
+            ))}
           </div>
         )}
-      </main>
-    </div>
+      </section>
+
+      {bookingEvent && (
+        <dialog ref={dialog} className="booking-dialog" aria-labelledby="booking-heading"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!bookingLoading) closeBooking();
+          }}>
+          <h2 id="booking-heading">Book tickets</h2>
+          <p>{bookingEvent.name}</p>
+          <p className="event-venue">{money.format(bookingEvent.ticketPrice)} per ticket · {bookingEvent.availableSeats} seats left</p>
+          <form onSubmit={book}>
+            <label className="field">Number of tickets
+              <input type="number" min="1" max={bookingEvent.availableSeats} value={tickets}
+                onChange={(event) => setTickets(event.target.value)} required disabled={bookingLoading} />
+            </label>
+            <p className="booking-total">Total <strong>{money.format(Number(bookingEvent.ticketPrice) * Number(tickets))}</strong></p>
+            {bookingError && <p className="notice error" role="alert">{bookingError}</p>}
+            <div className="dialog-actions">
+              <button className="button secondary" type="button" onClick={closeBooking} disabled={bookingLoading}>Close</button>
+              <button className="button primary" disabled={bookingLoading}>
+                {bookingLoading ? 'Booking…' : 'Confirm booking'}
+              </button>
+            </div>
+          </form>
+        </dialog>
+      )}
+    </main>
   );
 }
 

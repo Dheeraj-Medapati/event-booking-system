@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getMyBookings, cancelBooking } from '../../api/bookings';
 
 function MyBookings() {
@@ -9,20 +10,14 @@ function MyBookings() {
   const [message, setMessage] = useState('');
   const [cancellingId, setCancellingId] = useState(null);
 
-  async function fetchBookings() {
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await getMyBookings();
+  function fetchBookings() {
+    return getMyBookings().then((response) => {
       setBookings(response.data);
-    } catch (error) {
-      setError(
-        error.response?.data?.message || 'Failed to load bookings.'
-      );
-    } finally {
+    }).catch((error) => {
+      setError(error.response?.data?.message || 'Failed to load bookings.');
+    }).finally(() => {
       setLoading(false);
-    }
+    });
   }
 
   useEffect(() => {
@@ -43,6 +38,7 @@ function MyBookings() {
     try {
       await cancelBooking(bookingId);
       setMessage('Booking cancelled successfully!');
+      setLoading(true);
       await fetchBookings();
     } catch (error) {
       setError(
@@ -54,105 +50,104 @@ function MyBookings() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 px-8 py-12 text-white">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-bold">My Bookings</h1>
+    <main className="shell account-page">
+      <h1 className="page-title">My Bookings</h1>
 
-        <p className="mb-8 mt-3 text-slate-400">
-          View and manage your event bookings.
+      <p className="account-intro">
+        View and manage your event bookings.
+      </p>
+
+      {message && (
+        <p className="notice success" role="status">
+          {message}
         </p>
+      )}
 
-        {message && (
-          <p className="mb-6 rounded-lg bg-green-900/30 p-4 text-green-400">
-            {message}
-          </p>
-        )}
+      {error && (
+        <p className="notice error" role="alert">{error}</p>
+      )}
 
-        {error && (
-          <p className="mb-6 text-red-400">{error}</p>
-        )}
+      {loading && (
+        <p className="empty-state" role="status">Loading bookings…</p>
+      )}
 
-        {loading && (
-          <p className="text-slate-400">Loading bookings...</p>
-        )}
+      {!loading && !error && bookings.length === 0 && (
+        <div className="empty-state">
+          <h2>You haven’t booked any events yet.</h2>
+          <Link className="button primary" to="/dashboard">Explore events</Link>
+        </div>
+      )}
 
-        {!loading && !error && bookings.length === 0 && (
-          <p className="text-slate-400">
-            You haven't booked any events yet.
-          </p>
-        )}
+      <div className="grid gap-6 md:grid-cols-2">
+        {!loading && bookings.map((booking) => (
+          <div
+            key={booking.id}
+            className="event-card p-5"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="text-xl font-bold">
+                {booking.event.name}
+              </h2>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {bookings.map((booking) => (
-            <div
-              key={booking.id}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-6"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <h2 className="text-xl font-bold">
-                  {booking.event.name}
-                </h2>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  booking.status === 'CONFIRMED'
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-stone-100 text-stone-700'
+                }`}
+              >
+                {booking.status}
+              </span>
+            </div>
 
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    booking.status === 'CONFIRMED'
-                      ? 'bg-green-900/40 text-green-400'
-                      : 'bg-red-900/40 text-red-400'
-                  }`}
-                >
-                  {booking.status}
-                </span>
-              </div>
+            <p className="mt-3 event-venue">
+              {booking.event.venue}
+            </p>
 
-              <p className="mt-3 text-slate-400">
-                {booking.event.venue}
+            <div className="mt-5 space-y-3 text-sm">
+              <p>
+                <span className="event-venue">Date: </span>
+                {new Date(
+                  booking.event.dateTime
+                ).toLocaleString()}
               </p>
 
-              <div className="mt-5 space-y-3 text-sm">
-                <p>
-                  <span className="text-slate-400">Date: </span>
-                  {new Date(
-                    booking.event.dateTime
-                  ).toLocaleString()}
-                </p>
+              <p>
+                <span className="event-venue">Tickets: </span>
+                {booking.tickets}
+              </p>
 
-                <p>
-                  <span className="text-slate-400">Tickets: </span>
-                  {booking.tickets}
-                </p>
+              <p>
+                <span className="event-venue">Total: </span>
+                <span className="font-semibold">
+                  ₹{Number(booking.totalPrice).toFixed(2)}
+                </span>
+              </p>
 
-                <p>
-                  <span className="text-slate-400">Total: </span>
-                  <span className="font-semibold text-green-400">
-                    ₹{Number(booking.totalPrice).toFixed(2)}
-                  </span>
-                </p>
-
-                <p>
-                  <span className="text-slate-400">Booked on: </span>
-                  {new Date(
-                    booking.bookedAt
-                  ).toLocaleString()}
-                </p>
-              </div>
-
-              {booking.status === 'CONFIRMED' &&
-                new Date(booking.event.dateTime) > new Date() && (
-                  <button
-                    onClick={() => handleCancel(booking.id)}
-                    disabled={cancellingId === booking.id}
-                    className="mt-6 w-full rounded-lg bg-red-600 py-3 font-semibold hover:bg-red-700 disabled:opacity-50"
-                  >
-                    {cancellingId === booking.id
-                      ? 'Cancelling...'
-                      : 'Cancel Booking'}
-                  </button>
-                )}
+              <p>
+                <span className="event-venue">Booked on: </span>
+                {new Date(
+                  booking.bookedAt
+                ).toLocaleString()}
+              </p>
             </div>
-          ))}
-        </div>
+
+            {booking.status === 'CONFIRMED' &&
+              new Date(booking.event.dateTime) > new Date() && (
+                <button
+                  onClick={() => handleCancel(booking.id)}
+                  disabled={cancellingId === booking.id}
+                  className="button secondary mt-6 self-start"
+                >
+                  {cancellingId === booking.id
+                    ? 'Cancelling...'
+                    : 'Cancel Booking'}
+                </button>
+              )}
+          </div>
+        ))}
       </div>
-    </div>
+    </main>
   );
 }
 
