@@ -34,36 +34,64 @@ export function createEventService(eventRepository) {
     },
 
     async updateEvent(eventId, eventData) {
-      const existingEvent = await eventRepository.findById(eventId);
+        const existingEvent = await eventRepository.findById(eventId);
 
-      if (!existingEvent) {
-        throw new AppError('Event not found', 404);
-      }
-
-      const updatedData = {
-        ...existingEvent,
-        ...eventData,
-        ticketPrice: eventData.ticketPrice !== undefined
-          ? Number(eventData.ticketPrice)
-          : Number(existingEvent.ticketPrice),
-      };
-
-      validateEvent(updatedData);
-
-      if (
-        eventData.eventCode &&
-        eventData.eventCode !== existingEvent.eventCode
-      ) {
-        const duplicateEvent = await eventRepository.findByEventCode(
-          eventData.eventCode
-        );
-
-        if (duplicateEvent) {
-          throw new AppError('Event code already exists', 409);
+        if (!existingEvent) {
+            throw new AppError('Event not found', 404);
         }
-      }
 
-      return eventRepository.update(eventId, eventData);
+        const soldSeats =
+            existingEvent.totalSeats - existingEvent.availableSeats;
+
+        const newTotalSeats =
+            eventData.totalSeats ?? existingEvent.totalSeats;
+
+        if (newTotalSeats < soldSeats) {
+            throw new AppError(
+            'Total seats cannot be less than already booked seats',
+            400
+            );
+        }
+
+        const updatedData = {
+            ...existingEvent,
+            ...eventData,
+            totalSeats: newTotalSeats,
+            availableSeats: newTotalSeats - soldSeats,
+            ticketPrice: eventData.ticketPrice !== undefined
+            ? Number(eventData.ticketPrice)
+            : Number(existingEvent.ticketPrice),
+        };
+
+        validateEvent(updatedData);
+
+        if (
+            eventData.eventCode &&
+            eventData.eventCode !== existingEvent.eventCode
+        ) {
+            const duplicateEvent = await eventRepository.findByEventCode(
+            eventData.eventCode
+            );
+
+            if (duplicateEvent) {
+            throw new AppError('Event code already exists', 409);
+            }
+        }
+
+        const dataToUpdate = { ...eventData };
+
+        // Clients must not directly modify available seats.
+        delete dataToUpdate.availableSeats;
+
+        if (eventData.totalSeats !== undefined) {
+            dataToUpdate.availableSeats = updatedData.availableSeats;
+        }
+
+        if (eventData.ticketPrice !== undefined) {
+            dataToUpdate.ticketPrice = updatedData.ticketPrice;
+        }
+
+        return eventRepository.update(eventId, dataToUpdate);
     },
   };
 }

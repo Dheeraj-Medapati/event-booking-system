@@ -160,4 +160,67 @@ describe('Event service - createEvent', () => {
 
     expect(eventRepository.update).not.toHaveBeenCalled();
   });
+
+  it('should recalculate available seats when total seats increase', async () => {
+  const existingEvent = {
+    id: 'event-1',
+    eventCode: 'EVT001',
+    name: 'Tech Conference',
+    venue: 'Hyderabad Convention Centre',
+    category: 'Technology',
+    dateTime: '2027-06-15T10:00:00.000Z',
+    ticketPrice: 500,
+    totalSeats: 100,
+    availableSeats: 70,
+  };
+
+  const eventRepository = {
+    findById: vi.fn().mockResolvedValue(existingEvent),
+    update: vi.fn().mockImplementation((id, data) =>
+      Promise.resolve({ ...existingEvent, ...data })
+    ),
+  };
+
+  const service = createEventService(eventRepository);
+
+  await service.updateEvent('event-1', { totalSeats: 120 });
+
+  expect(eventRepository.update).toHaveBeenCalledWith('event-1', {
+    totalSeats: 120,
+    availableSeats: 90,
+  });
 });
+
+it('should reject reducing total seats below already booked seats', async () => {
+  const existingEvent = {
+    id: 'event-1',
+    eventCode: 'EVT001',
+    name: 'Tech Conference',
+    venue: 'Hyderabad Convention Centre',
+    category: 'Technology',
+    dateTime: '2027-06-15T10:00:00.000Z',
+    ticketPrice: 500,
+    totalSeats: 100,
+    availableSeats: 70,
+  };
+
+  const eventRepository = {
+    findById: vi.fn().mockResolvedValue(existingEvent),
+    update: vi.fn(),
+  };
+
+  const service = createEventService(eventRepository);
+
+  await expect(
+    service.updateEvent('event-1', { totalSeats: 20 })
+  ).rejects.toMatchObject({
+    message: 'Total seats cannot be less than already booked seats',
+    statusCode: 400,
+  });
+
+  expect(eventRepository.update).not.toHaveBeenCalled();
+});
+
+
+});
+
