@@ -15,7 +15,7 @@ export default function Header() {
     <header className="site-header">
       <div className="shell header-inner">
         <Link to="/dashboard" className="brand">
-          <span className="brand-mark" aria-hidden="true">✦</span> EventHub
+          EventHub
         </Link>
         <nav aria-label="Main navigation">
           <NavLink to="/dashboard">Explore</NavLink>
