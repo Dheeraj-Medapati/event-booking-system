@@ -100,7 +100,7 @@ The backend handles authentication, authorization, validation, and booking opera
 
 ## Project Structure
 
-
+```text
 event-booking-system/
 │
 ├── backend/
@@ -200,7 +200,7 @@ event-booking-system/
 │
 ├── .gitignore
 └── README.md
-
+```
 
 ## Screenshots
 
