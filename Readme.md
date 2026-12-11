@@ -2,6 +2,8 @@
 
 A full-stack Event Ticket Booking System built with **React, Node.js, Express, PostgreSQL, and Prisma**. The application allows users to browse and search events, book tickets, manage their bookings, and cancel reservations. Administrators can create, update, delete, and manage events and their available seats.
 
+**Live Demo:** [Event Ticket Booking System](https://frontend-rust-sigma-1f6lvivh5f.vercel.app/)
+
 The project follows a layered backend architecture, role-based access control, transactional booking operations, and test-driven development practices.
 
 ## Table of Contents
