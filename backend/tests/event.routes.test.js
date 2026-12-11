@@ -2,8 +2,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
-import { vi } from 'vitest';
 import { createEventRoutes } from '../src/routes/event.routes.js';
+import { authorizeRoles } from '../src/middleware/authorize.middleware.js';
 
 describe('POST /api/events', () => {
   it('should create an event for an ADMIN user', async () => {
@@ -140,4 +140,101 @@ it('should search events using query parameters', async () => {
   expect(response.body).toEqual(mockEvents);
 });
  
+it('should allow an admin to update an event', async () => {
+  const updatedEvent = {
+    id: 'event-1',
+    name: 'Updated Tech Conference',
+  };
+
+  const eventService = {
+    updateEvent: vi.fn().mockResolvedValue(updatedEvent),
+  };
+
+  const authenticate = (req, res, next) => {
+    req.user = { userId: 'admin-1', role: 'ADMIN' };
+    next();
+  };
+
+  const authorizeAdmin = authorizeRoles('ADMIN');
+
+  const app = express();
+  app.use(express.json());
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin,
+    })
+  );
+
+  const response = await request(app)
+    .put('/api/events/event-1')
+    .send({ name: 'Updated Tech Conference' });
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual(updatedEvent);
+  expect(eventService.updateEvent).toHaveBeenCalledWith(
+    'event-1',
+    { name: 'Updated Tech Conference' }
+  );
+});
+
+it('should reject a regular user from updating an event', async () => {
+  const eventService = {
+    updateEvent: vi.fn(),
+  };
+
+  const authenticate = (req, res, next) => {
+    req.user = { userId: 'user-1', role: 'USER' };
+    next();
+  };
+
+  const app = express();
+  app.use(express.json());
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin: authorizeRoles('ADMIN'),
+    })
+  );
+
+  const response = await request(app)
+    .put('/api/events/event-1')
+    .send({ name: 'Updated Event' });
+
+  expect(response.status).toBe(403);
+  expect(eventService.updateEvent).not.toHaveBeenCalled();
+});
+
+it('should reject an unauthenticated update request', async () => {
+  const eventService = {
+    updateEvent: vi.fn(),
+  };
+
+  const authenticate = (req, res, next) => {
+    res.status(401).json({ message: 'Authentication required' });
+  };
+
+  const app = express();
+  app.use(express.json());
+  app.use(
+    '/api/events',
+    createEventRoutes({
+      eventService,
+      authenticate,
+      authorizeAdmin: authorizeRoles('ADMIN'),
+    })
+  );
+
+  const response = await request(app)
+    .put('/api/events/event-1')
+    .send({ name: 'Updated Event' });
+
+  expect(response.status).toBe(401);
+  expect(eventService.updateEvent).not.toHaveBeenCalled();
+});
+
 });

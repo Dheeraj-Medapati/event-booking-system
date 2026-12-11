@@ -26,5 +26,12 @@ export function createEventRoutes({
     eventController.createEvent
   );
 
+  router.put(
+    '/:id',
+    authenticate,
+    authorizeAdmin,
+    eventController.updateEvent
+  );
+
   return router;
 }
