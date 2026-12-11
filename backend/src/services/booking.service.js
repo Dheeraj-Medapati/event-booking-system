@@ -48,5 +48,40 @@ export function createBookingService(bookingRepository, eventRepository) {
     async getMyBookings(userId) {
       return bookingRepository.findByUserId(userId);
     },
+
+    async cancelBooking(userId, bookingId) {
+        const booking = await bookingRepository.findById(bookingId);
+
+        if (!booking) {
+            throw new AppError('Booking not found', 404);
+        }
+
+        if (booking.userId !== userId) {
+            throw new AppError('You cannot cancel this booking', 403);
+        }
+
+        if (booking.status === 'CANCELLED') {
+            throw new AppError('Booking is already cancelled', 400);
+        }
+
+        if (new Date(booking.event.dateTime) <= new Date()) {
+            throw new AppError('Cannot cancel booking after event has started', 400);
+        }
+
+        const cancelledBooking = await bookingRepository.cancelWithTransaction(
+            bookingId,
+            userId,
+            booking.tickets,
+            booking.eventId
+        );
+
+        if (!cancelledBooking) {
+            throw new AppError('Booking could not be cancelled', 409);
+        }
+
+        return cancelledBooking;
+    },
+
+
   };
 }

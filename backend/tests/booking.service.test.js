@@ -208,5 +208,130 @@ describe('Booking service - createBooking', () => {
   });
 });
 
+describe('cancelBooking', () => {
+  const futureBooking = {
+    id: 'booking-1',
+    userId: 'user-1',
+    eventId: 'event-1',
+    tickets: 2,
+    status: 'CONFIRMED',
+    event: {
+      dateTime: '2027-06-15T10:00:00.000Z',
+    },
+  };
+
+  it('should cancel a booking and restore seats', async () => {
+    const cancelledBooking = {
+      ...futureBooking,
+      status: 'CANCELLED',
+    };
+
+    const bookingRepository = {
+      findById: vi.fn().mockResolvedValue(futureBooking),
+      cancelWithTransaction: vi.fn().mockResolvedValue(cancelledBooking),
+    };
+
+    const bookingService = createBookingService(bookingRepository, {});
+
+    const result = await bookingService.cancelBooking(
+      'user-1',
+      'booking-1'
+    );
+
+    expect(result).toEqual(cancelledBooking);
+    expect(bookingRepository.cancelWithTransaction).toHaveBeenCalledWith(
+      'booking-1',
+      'user-1',
+      2,
+      'event-1'
+    );
+  });
+
+  it('should reject cancellation when booking does not exist', async () => {
+    const bookingRepository = {
+      findById: vi.fn().mockResolvedValue(null),
+      cancelWithTransaction: vi.fn(),
+    };
+
+    const bookingService = createBookingService(bookingRepository, {});
+
+    await expect(
+      bookingService.cancelBooking('user-1', 'booking-1')
+    ).rejects.toMatchObject({ statusCode: 404 });
+
+    expect(bookingRepository.cancelWithTransaction).not.toHaveBeenCalled();
+  });
+
+  it('should prevent users from cancelling another user booking', async () => {
+    const bookingRepository = {
+      findById: vi.fn().mockResolvedValue({
+        ...futureBooking,
+        userId: 'user-2',
+      }),
+      cancelWithTransaction: vi.fn(),
+    };
+
+    const bookingService = createBookingService(bookingRepository, {});
+
+    await expect(
+      bookingService.cancelBooking('user-1', 'booking-1')
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    expect(bookingRepository.cancelWithTransaction).not.toHaveBeenCalled();
+  });
+
+  it('should reject an already cancelled booking', async () => {
+    const bookingRepository = {
+      findById: vi.fn().mockResolvedValue({
+        ...futureBooking,
+        status: 'CANCELLED',
+      }),
+      cancelWithTransaction: vi.fn(),
+    };
+
+    const bookingService = createBookingService(bookingRepository, {});
+
+    await expect(
+      bookingService.cancelBooking('user-1', 'booking-1')
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(bookingRepository.cancelWithTransaction).not.toHaveBeenCalled();
+  });
+
+  it('should reject cancellation after the event has started', async () => {
+    const bookingRepository = {
+      findById: vi.fn().mockResolvedValue({
+        ...futureBooking,
+        event: {
+          dateTime: '2025-01-01T10:00:00.000Z',
+        },
+      }),
+      cancelWithTransaction: vi.fn(),
+    };
+
+    const bookingService = createBookingService(bookingRepository, {});
+
+    await expect(
+      bookingService.cancelBooking('user-1', 'booking-1')
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(bookingRepository.cancelWithTransaction).not.toHaveBeenCalled();
+  });
+
+  it('should reject cancellation if another request cancels it first', async () => {
+    const bookingRepository = {
+      findById: vi.fn().mockResolvedValue(futureBooking),
+      cancelWithTransaction: vi.fn().mockResolvedValue(null),
+    };
+
+    const bookingService = createBookingService(bookingRepository, {});
+
+    await expect(
+      bookingService.cancelBooking('user-1', 'booking-1')
+    ).rejects.toMatchObject({ statusCode: 409 });
+  });
+});
+
+
 
 });
