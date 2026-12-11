@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loginUser } from '../src/services/auth.service.js';
 
+
 describe('loginUser', () => {
   it('should login successfully with valid credentials', async () => {
     const user = {
